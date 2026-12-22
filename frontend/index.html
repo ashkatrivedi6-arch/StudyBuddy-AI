@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>StudyBuddy AI - Your Personal Study Assistant</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <div class="logo">
+            <span class="logo-icon">📚</span>
+
+            <div>
+                <h1>StudyBuddy AI</h1>
+                <p>Your Personal AI Study Assistant</p>
+            </div>
+        </div>
+
+        <div class="header-badge">
+            ✨ Learn Smarter
+        </div>
+
+    </header>
+
+
+    <main class="container">
+
+        <!-- WELCOME HERO -->
+        <section class="welcome">
+
+            <span class="welcome-tag">YOUR AI STUDY PARTNER</span>
+
+            <h2>Hello, Student! 👋</h2>
+
+            <p>
+                Make learning easier with your personal AI study assistant.
+                Ask questions, explore topics and improve your knowledge.
+            </p>
+
+            <div class="welcome-bottom">
+                <span>💡 Study smarter, not harder.</span>
+            </div>
+
+        </section>
+
+
+        <!-- FEATURE CARDS -->
+        <section class="features">
+
+            <div class="feature-card"
+                 onclick="showFeature('chat')"
+                 role="button"
+                 tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('chat')}">
+
+                <div class="feature-icon">💬</div>
+                <h3>AI Chat</h3>
+                <p>Ask anything and get instant AI explanations.</p>
+                <span class="card-arrow">↗</span>
+
+            </div>
+
+
+            <div class="feature-card pdf-card"
+                 onclick="showFeature('pdf')"
+                 role="button"
+                 tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('pdf')}">
+
+                <div class="feature-icon">📄</div>
+                <h3>PDF Assistant</h3>
+                <p>Upload PDFs and ask questions from your notes.</p>
+                <span class="card-arrow">↗</span>
+
+            </div>
+
+
+            <div class="feature-card summary-card"
+                 onclick="showFeature('summary')"
+                 role="button"
+                 tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('summary')}">
+
+                <div class="feature-icon">📝</div>
+                <h3>AI Summarizer</h3>
+                <p>Turn lengthy study material into simple notes.</p>
+                <span class="card-arrow">↗</span>
+
+            </div>
+
+
+            <div class="feature-card quiz-card"
+                 onclick="showFeature('quiz')"
+                 role="button"
+                 tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('quiz')}">
+
+                <div class="feature-icon">❓</div>
+                <h3>Quiz Generator</h3>
+                <p>Generate questions and test your knowledge.</p>
+                <span class="card-arrow">↗</span>
+
+            </div>
+
+        </section>
+
+
+        <!-- WORKSPACE -->
+        <section class="workspace">
+
+            <div class="workspace-header">
+
+                <div>
+                    <span class="section-label">YOUR STUDY SPACE</span>
+
+                    <h2 id="feature-title">💬 AI Chat Assistant</h2>
+
+                    <p>Let's learn something new today.</p>
+                </div>
+
+                <div class="workspace-actions">
+
+                    <button type="button" class="agent-toggle" onclick="showFeature('agent')">
+                        🤖 Smart Assistant
+                    </button>
+
+                    <span class="online-status">
+                        <span class="status-dot"></span>
+                        AI Online
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- PDF UPLOAD -->
+            <div id="pdf-upload-area" style="display: none;">
+
+                <label for="pdf-file">
+                    📄 Choose your study PDF
+                </label>
+
+                <input
+                    type="file"
+                    id="pdf-file"
+                    accept=".pdf,application/pdf"
+                >
+
+                <button type="button" onclick="uploadPDF()">
+                    Upload PDF
+                </button>
+
+            </div>
+
+
+            <!-- CHAT MESSAGES -->
+            <div id="chat-box" aria-live="polite">
+
+                <p class="bot-message">Hello! I'm StudyBuddy AI. How can I help you today? 😊</p>
+
+            </div>
+
+
+            <!-- USER INPUT -->
+            <div class="input-area">
+
+                <textarea
+                    id="user-input"
+                    placeholder="Ask your question or enter study material..."
+                    aria-label="Enter your message"></textarea>
+
+                <button type="button" onclick="sendMessage()">
+                    Send Message <span>➜</span>
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
