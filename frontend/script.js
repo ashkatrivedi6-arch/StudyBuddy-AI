@@ -6,7 +6,7 @@
 
 let currentFeature = "chat";
 
-const API_URL = "http://127.0.0.1:5001";
+const API_URL = "https://studybuddy-ai-qzcw.onrender.com";
 
 // Wait up to 4 minutes for AI responses
 const REQUEST_TIMEOUT_MS = 240000;
