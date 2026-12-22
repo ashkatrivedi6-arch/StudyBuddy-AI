@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -61,20 +62,22 @@
         <!-- FEATURE CARDS -->
         <section class="features">
 
+            <!-- AI STUDY ASSISTANT -->
             <div class="feature-card"
-                 onclick="showFeature('chat')"
+                 onclick="showFeature('agent')"
                  role="button"
                  tabindex="0"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('chat')}">
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('agent')}">
 
                 <div class="feature-icon">💬</div>
-                <h3>AI Chat</h3>
-                <p>Ask anything and get instant AI explanations.</p>
+                <h3>AI Study Assistant</h3>
+                <p>Ask questions, learn concepts and get intelligent study assistance.</p>
                 <span class="card-arrow">↗</span>
 
             </div>
 
 
+            <!-- DOCUMENT ASSISTANT -->
             <div class="feature-card pdf-card"
                  onclick="showFeature('pdf')"
                  role="button"
@@ -82,13 +85,14 @@
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('pdf')}">
 
                 <div class="feature-icon">📄</div>
-                <h3>PDF Assistant</h3>
-                <p>Upload PDFs and ask questions from your notes.</p>
+                <h3>Document Assistant</h3>
+                <p>Upload PDFs, PowerPoint, Word, Excel and other study files.</p>
                 <span class="card-arrow">↗</span>
 
             </div>
 
 
+            <!-- AI SUMMARIZER -->
             <div class="feature-card summary-card"
                  onclick="showFeature('summary')"
                  role="button"
@@ -103,6 +107,7 @@
             </div>
 
 
+            <!-- QUIZ GENERATOR -->
             <div class="feature-card quiz-card"
                  onclick="showFeature('quiz')"
                  role="button"
@@ -112,6 +117,36 @@
                 <div class="feature-icon">❓</div>
                 <h3>Quiz Generator</h3>
                 <p>Generate questions and test your knowledge.</p>
+                <span class="card-arrow">↗</span>
+
+            </div>
+
+
+            <!-- EXPLAIN TOPICS -->
+            <div class="feature-card"
+                 onclick="showFeature('explain')"
+                 role="button"
+                 tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('explain')}">
+
+                <div class="feature-icon">💡</div>
+                <h3>Explain Topics</h3>
+                <p>Understand difficult concepts with simple explanations.</p>
+                <span class="card-arrow">↗</span>
+
+            </div>
+
+
+            <!-- MAKE NOTES -->
+            <div class="feature-card"
+                 onclick="showFeature('notes')"
+                 role="button"
+                 tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showFeature('notes')}">
+
+                <div class="feature-icon">📒</div>
+                <h3>Make Notes</h3>
+                <p>Create organized and easy-to-revise study notes.</p>
                 <span class="card-arrow">↗</span>
 
             </div>
@@ -127,16 +162,12 @@
                 <div>
                     <span class="section-label">YOUR STUDY SPACE</span>
 
-                    <h2 id="feature-title">💬 AI Chat Assistant</h2>
+                    <h2 id="feature-title">💬 AI Study Assistant</h2>
 
                     <p>Let's learn something new today.</p>
                 </div>
 
                 <div class="workspace-actions">
-
-                    <button type="button" class="agent-toggle" onclick="showFeature('agent')">
-                        🤖 Smart Assistant
-                    </button>
 
                     <span class="online-status">
                         <span class="status-dot"></span>
@@ -148,47 +179,62 @@
             </div>
 
 
-            <!-- PDF UPLOAD -->
-            <div id="pdf-upload-area" style="display: none;">
+            <!-- CHAT MESSAGES -->
+            <div id="chat-box" aria-live="polite">
 
-                <label for="pdf-file">
-                    📄 Choose your study PDF
-                </label>
+                <p class="bot-message">
+                    Hello! I'm StudyBuddy AI. Ask me anything, or tell me what you want to study. 😊
+                </p>
+
+            </div>
+
+
+            <!-- SELECTED FILES -->
+            <div id="selected-files" aria-live="polite"></div>
+
+
+            <!-- CHAT INPUT WITH ATTACHMENT -->
+            <div class="input-area">
 
                 <input
                     type="file"
                     id="pdf-file"
-                    accept=".pdf,application/pdf"
+                    accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.xlsx,.csv,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    multiple
+                    hidden
                 >
 
-                <button type="button" onclick="uploadPDF()">
-                    Upload PDF
+                <!-- ATTACHMENT BUTTON -->
+                <button
+                    type="button"
+                    id="attach-file-button"
+                    class="attach-file-button"
+                    aria-label="Attach study files"
+                    title="Attach study files"
+                    onclick="document.getElementById('pdf-file').click()">
+                    📎
                 </button>
 
-            </div>
-
-
-            <!-- CHAT MESSAGES -->
-            <div id="chat-box" aria-live="polite">
-
-                <p class="bot-message">Hello! I'm StudyBuddy AI. How can I help you today? 😊</p>
-
-            </div>
-
-
-            <!-- USER INPUT -->
-            <div class="input-area">
-
+                <!-- MESSAGE INPUT -->
                 <textarea
                     id="user-input"
-                    placeholder="Ask your question or enter study material..."
+                    placeholder="Ask your question or attach study files..."
                     aria-label="Enter your message"></textarea>
 
-                <button type="button" onclick="sendMessage()">
+                <!-- SEND BUTTON -->
+                <button
+                    type="button"
+                    id="send-message-button"
+                    onclick="sendMessage()">
+
                     Send Message <span>➜</span>
+
                 </button>
 
             </div>
+
+
+           
 
         </section>
 

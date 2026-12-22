@@ -137,10 +137,10 @@ input:focus-visible {
 
 .welcome {
     grid-column: span 2;
-    grid-row: span 2;
+    grid-row: span 3;
 
     min-width: 0;
-    min-height: 302px;
+    min-height: 450px;
 
     background: linear-gradient(
         135deg,
@@ -203,14 +203,14 @@ input:focus-visible {
 
 .features {
     grid-column: span 2;
-    grid-row: span 2;
+    grid-row: span 3;
 
     min-width: 0;
-    min-height: 302px;
+    min-height: 450px;
 
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
     gap: var(--gap);
 }
 
@@ -284,6 +284,18 @@ input:focus-visible {
 
 .quiz-card {
     background: var(--sun);
+}
+
+/* Explain Topics */
+
+.feature-card:nth-child(5) {
+    background: #eef0ff;
+}
+
+/* Make Notes */
+
+.feature-card:nth-child(6) {
+    background: #f1f5f9;
 }
 
 /* 7. WORKSPACE */
@@ -463,14 +475,29 @@ input:focus-visible {
     }
 }
 
-/* 9. MESSAGE INPUT - COMPACT SIZE */
+/* 9. MESSAGE INPUT */
 
 .input-area {
     display: flex;
     align-items: stretch;
     gap: 10px;
     width: 100%;
+
+    padding: 3px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
+
+/* Drag and drop highlight */
+
+.input-area.drag-active {
+    background: #eef0ff;
+    border: 1px dashed var(--hero-from);
+}
+
+/* Text input */
 
 #user-input {
     display: block;
@@ -535,8 +562,34 @@ button:active {
     transform: scale(0.97);
 }
 
+/* 10A. ATTACHMENT BUTTON */
 
-/* 10b. SMART ASSISTANT BUTTON */
+.attach-file-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #f0edff;
+    color: #6366f1;
+
+    border: 1px solid #e4e0ff;
+    border-radius: 12px;
+
+    font-size: 19px;
+}
+
+.attach-file-button:hover {
+    background: #e7e4ff;
+    color: #4f46e5;
+}
+
+/* 10B. SMART ASSISTANT BUTTON */
 
 .workspace-actions {
     display: flex;
@@ -559,7 +612,122 @@ button:active {
     font-weight: 800;
 }
 
-/* 11. PDF UPLOAD */
+/* 11. SELECTED FILES */
+
+#selected-files {
+    width: 100%;
+    margin-top: 9px;
+    margin-bottom: 10px;
+
+    color: var(--ink);
+    font-size: 12px;
+}
+
+#selected-files:empty {
+    display: none;
+}
+
+#selected-files p {
+    margin-bottom: 7px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#selected-files ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+
+    list-style: none;
+}
+
+#selected-files li {
+    max-width: 100%;
+
+    padding: 7px 11px;
+
+    background: #f0edff;
+    border: 1px solid #e4e0ff;
+    border-radius: 9px;
+
+    color: #5145a5;
+    font-size: 11px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+/* 12. FILE UPLOAD ACTIONS */
+
+#file-upload-actions {
+    margin-top: 9px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+
+    background: #f8f8fc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+#file-upload-info {
+    margin-bottom: 9px;
+
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#file-upload-actions button {
+    width: auto;
+    padding: 9px 17px;
+
+    background: linear-gradient(
+        135deg,
+        var(--hero-from),
+        var(--hero-to)
+    );
+
+    border: none;
+}
+
+/* 13. QUICK STUDY ACTIONS */
+
+.study-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+
+    margin-top: 14px;
+}
+
+.study-actions button {
+    width: auto;
+
+    padding: 9px 13px;
+
+    background: #f8f8fc;
+    color: var(--ink);
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.study-actions button:hover {
+    background: #f0edff;
+    border-color: var(--hero-from);
+    color: #5145a5;
+}
+
+/* 14. OLD PDF UPLOAD SUPPORT */
 
 #pdf-upload-area {
     display: flex;
@@ -616,7 +784,7 @@ button:active {
     padding: 9px 16px;
 }
 
-/* 12. TABLET */
+/* 15. TABLET */
 
 @media (max-width: 1020px) {
 
@@ -632,7 +800,15 @@ button:active {
     .welcome,
     .features {
         grid-column: span 2;
-        grid-row: span 2;
+        grid-row: auto;
+    }
+
+    .welcome {
+        min-height: 250px;
+    }
+
+    .features {
+        min-height: 450px;
     }
 
     .workspace {
@@ -640,7 +816,7 @@ button:active {
     }
 }
 
-/* 13. MOBILE */
+/* 16. MOBILE */
 
 @media (max-width: 760px) {
 
@@ -686,21 +862,22 @@ button:active {
 
     .features {
         min-height: auto;
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: none;
+        grid-auto-rows: minmax(125px, auto);
     }
 
     .feature-card {
-        min-height: 105px;
-        padding: 17px;
+        min-height: 125px;
+        padding: 14px;
     }
 
     .feature-card h3 {
-        font-size: 14px;
+        font-size: 13px;
     }
 
     .feature-card p {
-        font-size: 11px;
+        font-size: 10px;
     }
 
     .workspace {
@@ -710,6 +887,10 @@ button:active {
     .workspace-header {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .workspace-actions {
+        justify-content: flex-start;
     }
 
     .workspace h2 {
@@ -731,11 +912,47 @@ button:active {
     }
 
     .input-area {
-        flex-direction: column;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 7px;
     }
 
-    button {
+    .attach-file-button {
+        width: 40px;
+        min-width: 40px;
+        height: 44px;
+    }
+
+    #user-input {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        padding: 10px;
+    }
+
+    .input-area > button:last-child {
+        width: auto;
+        padding: 10px 12px;
+        font-size: 11px;
+    }
+
+    #file-upload-actions button {
         width: 100%;
+    }
+
+    .study-actions {
+        gap: 7px;
+    }
+
+    .study-actions button {
+        flex: 1 1 calc(50% - 7px);
+        width: auto;
+        padding: 9px 7px;
+        font-size: 10px;
+    }
+
+    #selected-files li {
+        max-width: 100%;
     }
 
     #pdf-upload-area {
@@ -753,7 +970,7 @@ button:active {
     }
 }
 
-/* 14. SMALL MOBILE */
+/* 17. SMALL MOBILE */
 
 @media (max-width: 380px) {
 
@@ -778,9 +995,31 @@ button:active {
         max-width: 95%;
         font-size: 11px;
     }
+
+    .input-area {
+        gap: 5px;
+    }
+
+    .attach-file-button {
+        width: 36px;
+        min-width: 36px;
+    }
+
+    .input-area > button:last-child {
+        padding: 9px 9px;
+        font-size: 10px;
+    }
+
+    .features {
+        gap: 8px;
+    }
+
+    .feature-card {
+        padding: 11px;
+    }
 }
 
-/* 15. ACCESSIBILITY */
+/* 18. ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
 

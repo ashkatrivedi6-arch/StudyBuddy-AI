@@ -1,19 +1,6 @@
 # =====================================
 # STUDYBUDDY AI - TOOLS
 # =====================================
-# A "tool" is one skill the Smart Assistant (agent.py) can use.
-#
-#   pdf_question   -> answer a question from the uploaded PDF
-#   pdf_summary    -> summarize the uploaded PDF
-#   pdf_quiz       -> make a quiz from the uploaded PDF
-#   text_summary   -> summarize text the student pastes
-#   topic_quiz     -> make a quiz about any topic
-#   general_chat   -> answer general study questions
-#
-# tools.py does NOT talk to Ollama or the PDF directly.
-# app.py hands these tools the functions they need (see build_tools),
-# which keeps this file simple and easy to test.
-# =====================================
 
 import re
 from dataclasses import dataclass
@@ -23,8 +10,9 @@ from rag import tokenize
 
 
 # ---------------------------------------------------
-# OLD SIMPLE FUNCTIONS (kept so nothing breaks)
+# OLD SIMPLE FUNCTIONS (kept for compatibility)
 # ---------------------------------------------------
+
 def summarizer(text):
 
     if not text.strip():
@@ -61,35 +49,44 @@ def quiz_generator(topic):
 # ---------------------------------------------------
 # TOOL DESCRIPTION CARD
 # ---------------------------------------------------
+
 @dataclass
 class Tool:
-    name: str                    # short id used by the agent
-    label: str                   # friendly name shown to the student
-    description: str             # what the agent reads to choose this tool
-    needs_pdf: bool              # True if a PDF must be uploaded first
-    run: Callable[[str], str]    # function(user_message) -> answer text
+    name: str
+    label: str
+    description: str
+    needs_pdf: bool
+    run: Callable[[str], str]
 
 
-NO_PDF_MESSAGE = "Please upload a PDF first."
+NO_PDF_MESSAGE = "Please upload your study material first."
 
-# Words that describe the TASK ("make a quiz"), not the TOPIC
+
+# ---------------------------------------------------
+# QUIZ TOPIC EXTRACTION
+# ---------------------------------------------------
+
 QUIZ_FILLER_WORDS = {
-    "make", "create", "generate", "give", "prepare", "write", "build", "need",
-    "quiz", "quizzes", "question", "questions", "mcq", "mcqs", "test", "tests",
-    "multiple", "choice", "practice", "me", "some", "five", "ten", "three",
-    "on", "about", "from", "based", "using", "related", "regarding", "of", "for",
-    "my", "the", "this", "that", "a", "an", "pdf", "document", "notes", "file",
-    "uploaded", "please", "to", "with", "and", "in", "it", "i", "want", "can",
-    "you", "5", "10", "3",
+    "make", "create", "generate", "give", "prepare", "write", "build",
+    "need", "quiz", "quizzes", "question", "questions", "mcq", "mcqs",
+    "test", "tests", "multiple", "choice", "practice", "me", "some",
+    "five", "ten", "three", "on", "about", "from", "based", "using",
+    "related", "regarding", "of", "for", "my", "the", "this", "that",
+    "a", "an", "pdf", "document", "documents", "notes", "file", "files",
+    "uploaded", "please", "to", "with", "and", "in", "it", "i", "want",
+    "can", "you", "5", "10", "3",
 }
 
 
 def _quiz_focus(message):
-    """'Make a quiz on machine learning from my pdf' -> 'machine learning'."""
+    """Extract the topic from a quiz request."""
 
     words = re.findall(r"[A-Za-z0-9']+", message)
 
-    kept = [w for w in words if w.lower() not in QUIZ_FILLER_WORDS]
+    kept = [
+        word for word in words
+        if word.lower() not in QUIZ_FILLER_WORDS
+    ]
 
     return " ".join(kept)
 
@@ -97,24 +94,26 @@ def _quiz_focus(message):
 # ---------------------------------------------------
 # BUILD ALL TOOLS
 # ---------------------------------------------------
-def build_tools(llm, pdf_loaded, pdf_retrieve, pdf_overview, pdf_answer):
-    """
-    llm(prompt, system_prompt=None, options=None)  -> text from Llama
-    pdf_loaded()          -> True if a PDF is uploaded
-    pdf_retrieve(text)    -> PDF chunks matching the text ([] if none)
-    pdf_overview()        -> chunks that represent the whole PDF
-    pdf_answer(question)  -> full PDF answer (same pipeline as PDF Assistant)
-    """
 
-    # ----- 1. PDF QUESTION -----
+def build_tools(llm, pdf_loaded, pdf_retrieve, pdf_overview, pdf_answer):
+
+    # 1. DOCUMENT QUESTION ANSWERING
     def pdf_question(message):
         return pdf_answer(message)
 
-    # ----- 2. PDF SUMMARY -----
+    # 2. DOCUMENT SUMMARY
     def pdf_summary(message):
-        return pdf_answer("Give me a summary of this document.")
 
-    # ----- 3. PDF QUIZ -----
+        if not pdf_loaded():
+            return NO_PDF_MESSAGE
+
+        return pdf_answer(
+            "Summarize the entire uploaded study material. "
+            "Include its main topics, important concepts, "
+            "and key points in simple English."
+        )
+
+    # 3. DOCUMENT QUIZ
     def pdf_quiz(message):
 
         if not pdf_loaded():
@@ -124,55 +123,166 @@ def build_tools(llm, pdf_loaded, pdf_retrieve, pdf_overview, pdf_answer):
 
         if tokenize(focus, remove_stop_words=True):
 
-            # The student named a topic ("quiz on machine learning")
             chunks = pdf_retrieve(focus)
 
             if not chunks:
                 return (
-                    f"The uploaded PDF does not contain information about "
-                    f"\"{focus}\", so I cannot make a quiz from it."
+                    f"The uploaded study material does not contain "
+                    f"information about \"{focus}\", so I cannot "
+                    f"create a quiz from it."
                 )
 
         else:
-
-            # "make a quiz from my PDF" -> use the whole document
             chunks = pdf_overview()
 
         material = "\n\n".join(chunks)
 
-        prompt = f"""Create 5 multiple-choice questions using ONLY the study material below.
+        if not material.strip():
+            return "I couldn't find enough study material to create a quiz."
+
+        prompt = f"""
+You are StudyBuddy AI, a friendly study assistant.
+
+Create 5 multiple-choice questions using ONLY the study material below.
 
 Rules:
 - Every question must be answerable from the material.
 - Give 4 options (A, B, C, D) for each question.
-- After each question write: Correct answer: <letter>
+- Clearly mention the correct answer after each question.
 - Use simple English.
-- Do not use any facts that are not in the material.
+- Do not include information outside the material.
 
 STUDY MATERIAL:
-{material}"""
+{material}
+"""
 
         return llm(
             prompt,
-            options={"num_ctx": 8192, "temperature": 0.3, "num_predict": 700}
+            options={
+                "num_ctx": 8192,
+                "temperature": 0.3,
+                "num_predict": 1200
+            }
         )
 
-    # ----- 4. TEXT SUMMARY (pasted text) -----
+    # 4. EXPLAIN TOPICS
+    def explain_topic(message):
+
+        if not pdf_loaded():
+            return (
+                "Please upload your study material first. "
+                "Then I can explain its topics with simple "
+                "definitions and examples."
+            )
+
+        topic = message.strip()
+
+        chunks = pdf_retrieve(topic)
+
+        if not chunks:
+            return (
+                f"I couldn't find relevant information about "
+                f"\"{topic}\" in your uploaded study material."
+            )
+
+        material = "\n\n".join(chunks)
+
+        prompt = f"""
+You are StudyBuddy AI, a friendly and patient tutor.
+
+Explain the requested topic using the uploaded study material.
+
+Student's request:
+{message}
+
+Study material:
+{material}
+
+Instructions:
+- Start with a clear and simple definition.
+- Explain the concept step by step.
+- Use easy English.
+- Include examples wherever helpful.
+- Explain important terms.
+- Use headings and bullet points.
+- Make the explanation suitable for a student preparing for exams.
+- Do not invent facts that are not supported by the material.
+"""
+
+        return llm(prompt)
+
+    # 5. MAKE NOTES
+    def make_notes(message):
+
+        if not pdf_loaded():
+            return (
+                "Please upload your study material first. "
+                "Then I can create organized study notes for you."
+            )
+
+        topic = message.strip()
+
+        chunks = pdf_retrieve(topic)
+
+        if not chunks:
+            chunks = pdf_overview()
+
+        material = "\n\n".join(chunks)
+
+        if not material.strip():
+            return "I couldn't find enough material to create notes."
+
+        prompt = f"""
+You are StudyBuddy AI, an expert study-notes creator.
+
+Create clear, organized, exam-friendly notes from the study material.
+
+Student's request:
+{message}
+
+Study material:
+{material}
+
+Instructions:
+- Use meaningful headings and subheadings.
+- Explain important concepts in simple English.
+- Use bullet points and numbered lists.
+- Highlight important definitions.
+- Include key terms and examples.
+- Include important facts and points for revision.
+- Keep the notes well organized and easy to understand.
+- Do not add unsupported information.
+"""
+
+        return llm(prompt)
+
+    # 6. TEXT SUMMARY
     def text_summary(message):
+
+        if not message.strip():
+            if pdf_loaded():
+                return pdf_summary(message)
+
+            return "Please provide study material to summarize."
 
         prompt = f"""
 You are StudyBuddy AI.
 
 Create a clear and simple summary of the following study material.
-Use headings and bullet points when helpful.
-Keep the important information.
+
+Instructions:
+- Use headings and bullet points when helpful.
+- Keep all important information.
+- Explain difficult terms simply.
+- Avoid unnecessary repetition.
 
 Study material:
 {message}
 """
+
         return llm(prompt)
 
-    # ----- 5. TOPIC QUIZ (no PDF needed) -----
+    # 7. TOPIC QUIZ
     def topic_quiz(message):
 
         topic = _quiz_focus(message) or message
@@ -181,54 +291,104 @@ Study material:
 You are StudyBuddy AI.
 
 Create 5 multiple-choice questions about:
+
 {topic}
 
 For each question:
-- Give 4 options.
+- Give 4 options (A, B, C, D).
 - Clearly mention the correct answer.
-- Keep the language simple.
+- Use simple English.
+- Make the questions useful for student practice.
 """
+
         return llm(prompt)
 
-    # ----- 6. GENERAL CHAT -----
+    # 8. GENERAL CHAT
     def general_chat(message):
 
         prompt = f"""
 You are StudyBuddy AI, a friendly study assistant.
 
 Answer the student's question in simple English.
-Explain difficult concepts clearly and use examples when helpful.
+Explain difficult concepts clearly.
+Use examples when helpful.
+Keep the answer organized and student-friendly.
 
 Student question:
 {message}
 """
+
         return llm(prompt)
 
-    # ----- THE TOOL LIST -----
+    # TOOL LIST
     tools = [
-        Tool("pdf_question", "PDF Question Answering",
-             "Answer a question using the student's uploaded PDF.",
-             True, pdf_question),
 
-        Tool("pdf_summary", "PDF Summary",
-             "Summarize the whole uploaded PDF or list its main topics.",
-             True, pdf_summary),
+        Tool(
+            "pdf_question",
+            "Document Question Answering",
+            "Answer questions using the student's uploaded study documents.",
+            True,
+            pdf_question
+        ),
 
-        Tool("pdf_quiz", "PDF Quiz",
-             "Create a multiple-choice quiz from the uploaded PDF.",
-             True, pdf_quiz),
+        Tool(
+            "pdf_summary",
+            "Document Summary",
+            "Summarize the whole uploaded study material and list its main topics.",
+            True,
+            pdf_summary
+        ),
 
-        Tool("text_summary", "Text Summarizer",
-             "Summarize study text that the student pasted into the message.",
-             False, text_summary),
+        Tool(
+            "pdf_quiz",
+            "Document Quiz",
+            "Create multiple-choice questions using uploaded study material.",
+            True,
+            pdf_quiz
+        ),
 
-        Tool("topic_quiz", "Quiz Generator",
-             "Create a multiple-choice quiz about any topic, without a PDF.",
-             False, topic_quiz),
+        Tool(
+            "explain_topic",
+            "Explain Topics",
+            "Explain a topic from uploaded study material with definitions and examples.",
+            True,
+            explain_topic
+        ),
 
-        Tool("general_chat", "AI Chat",
-             "Answer general study questions that are not about the PDF.",
-             False, general_chat),
+        Tool(
+            "make_notes",
+            "Make Notes",
+            "Create organized, simple, exam-friendly notes from uploaded study material.",
+            True,
+            make_notes
+        ),
+
+        Tool(
+            "text_summary",
+            "Text Summarizer",
+            "Summarize study text pasted into the student's message.",
+            False,
+            text_summary
+        ),
+
+        Tool(
+            "topic_quiz",
+            "Quiz Generator",
+            "Create a multiple-choice quiz about any topic without requiring uploaded material.",
+            False,
+            topic_quiz
+        ),
+
+        Tool(
+            "general_chat",
+            "AI Chat",
+            "Answer general study questions that are not specifically about uploaded documents.",
+            False,
+            general_chat
+        ),
     ]
 
-    return {tool.name: tool for tool in tools}
+    return {
+        tool.name: tool
+        for tool in tools
+    }
