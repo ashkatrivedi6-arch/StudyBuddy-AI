@@ -12,7 +12,7 @@ let isSending = false;
 // Files waiting in the composer.
 let selectedFiles = [];
 
-const API_URL = "http://127.0.0.1:5001";
+const API_URL = "https://studybuddy-ai-qzcw.onrender.com";
 
 const REQUEST_TIMEOUT_MS = 240000;
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
