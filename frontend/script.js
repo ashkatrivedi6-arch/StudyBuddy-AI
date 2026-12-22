@@ -1,23 +1,248 @@
+
 // =====================================
 // STUDYBUDDY AI - FRONTEND JAVASCRIPT
+// WITH MARKDOWN + SMART AI AGENT
 // =====================================
 
 let currentFeature = "chat";
 
 const API_URL = "http://127.0.0.1:5001";
 
-// Wait up to 4 minutes (Llama on a laptop can be slow)
+// Wait up to 4 minutes for AI responses
 const REQUEST_TIMEOUT_MS = 240000;
 
 const featureNames = {
     chat: "💬 AI Chat Assistant",
     pdf: "📄 PDF Assistant",
     summary: "📝 AI Summarizer",
-    quiz: "❓ Quiz Generator"
+    quiz: "❓ Quiz Generator",
+    agent: "🤖 Smart Assistant"
 };
 
 
+// =====================================
+// MARKDOWN INLINE RENDERER
+// =====================================
+
+function renderInlineMarkdown(text, container) {
+
+    text = text.replace(/\\([#*_\-`])/g, "$1");
+
+    const pattern = /(\*\*.*?\*\*|__.*?__|\*[^*\n]+\*|_[^_\n]+_|`[^`]+`)/g;
+
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(text)) !== null) {
+
+        if (match.index > lastIndex) {
+            container.appendChild(
+                document.createTextNode(
+                    text.slice(lastIndex, match.index)
+                )
+            );
+        }
+
+        const token = match[0];
+        let element;
+
+        if (token.startsWith("**") || token.startsWith("__")) {
+
+            element = document.createElement("strong");
+            element.textContent = token.slice(2, -2);
+
+        }
+
+        else if (token.startsWith("*") || token.startsWith("_")) {
+
+            element = document.createElement("em");
+            element.textContent = token.slice(1, -1);
+
+        }
+
+        else {
+
+            element = document.createElement("code");
+            element.textContent = token.slice(1, -1);
+
+        }
+
+        container.appendChild(element);
+
+        lastIndex = pattern.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+
+        container.appendChild(
+            document.createTextNode(text.slice(lastIndex))
+        );
+
+    }
+}
+
+
+// =====================================
+// FULL MARKDOWN RENDERER
+// =====================================
+
+function renderMarkdown(message, container) {
+
+    container.innerHTML = "";
+
+    const normalizedMessage = String(message)
+        .replace(/\r\n/g, "\n")
+        .replace(/\\(?=#{1,6}\s)/gm, "")
+        .replace(/\\(?=---\s*$)/gm, "")
+        .replace(/\\(?=[*-]\s)/gm, "");
+
+    const lines = normalizedMessage.split("\n");
+
+    let paragraphLines = [];
+    let currentList = null;
+
+    function flushParagraph() {
+
+        if (paragraphLines.length === 0) return;
+
+        const paragraph = document.createElement("p");
+
+        paragraphLines.forEach(function (line, index) {
+
+            if (index > 0) {
+                paragraph.appendChild(
+                    document.createElement("br")
+                );
+            }
+
+            renderInlineMarkdown(line, paragraph);
+
+        });
+
+        container.appendChild(paragraph);
+
+        paragraphLines = [];
+    }
+
+    function closeList() {
+        currentList = null;
+    }
+
+    lines.forEach(function (line) {
+
+        const trimmedLine = line.trim();
+
+        if (!trimmedLine) {
+
+            flushParagraph();
+            closeList();
+
+            return;
+        }
+
+        if (/^---+$/.test(trimmedLine)) {
+
+            flushParagraph();
+            closeList();
+
+            container.appendChild(
+                document.createElement("hr")
+            );
+
+            return;
+        }
+
+        const headingMatch = trimmedLine.match(/^(#{1,6})\s+(.+)$/);
+
+        if (headingMatch) {
+
+            flushParagraph();
+            closeList();
+
+            const level = headingMatch[1].length;
+
+            const heading = document.createElement("h" + level);
+
+            renderInlineMarkdown(
+                headingMatch[2],
+                heading
+            );
+
+            container.appendChild(heading);
+
+            return;
+        }
+
+        const bulletMatch = trimmedLine.match(/^[*-]\s+(.+)$/);
+
+        if (bulletMatch) {
+
+            flushParagraph();
+
+            if (!currentList || currentList.tagName !== "UL") {
+
+                closeList();
+
+                currentList = document.createElement("ul");
+
+                container.appendChild(currentList);
+
+            }
+
+            const listItem = document.createElement("li");
+
+            renderInlineMarkdown(
+                bulletMatch[1],
+                listItem
+            );
+
+            currentList.appendChild(listItem);
+
+            return;
+        }
+
+        const numberedMatch = trimmedLine.match(/^\d+[.)]\s+(.+)$/);
+
+        if (numberedMatch) {
+
+            flushParagraph();
+
+            if (!currentList || currentList.tagName !== "OL") {
+
+                closeList();
+
+                currentList = document.createElement("ol");
+
+                container.appendChild(currentList);
+
+            }
+
+            const listItem = document.createElement("li");
+
+            renderInlineMarkdown(
+                numberedMatch[1],
+                listItem
+            );
+
+            currentList.appendChild(listItem);
+
+            return;
+        }
+
+        closeList();
+
+        paragraphLines.push(trimmedLine);
+
+    });
+
+    flushParagraph();
+}
+
+
+// =====================================
 // SELECT FEATURE
+// =====================================
+
 function showFeature(feature) {
 
     if (!featureNames[feature]) return;
@@ -33,10 +258,17 @@ function showFeature(feature) {
         feature === "pdf" ? "block" : "none";
 
     const messages = {
+
         chat: "Ask me anything about your studies!",
+
         pdf: "Upload your PDF study material to ask questions.",
-        summary: "Enter your study material to create a summary.",
-        quiz: "Enter a topic to generate practice questions."
+
+        summary: "Enter study material to create a summary, or upload a PDF in PDF Assistant first. Then leave this box empty to summarize your uploaded PDF.",
+
+        quiz: "Enter a topic to generate practice questions.",
+
+        agent: "Hello! I'm your Smart Assistant. Tell me what you want to study, and I'll automatically choose the best tool to help you!"
+
     };
 
     document.getElementById("chat-box").innerHTML = "";
@@ -45,15 +277,29 @@ function showFeature(feature) {
 }
 
 
+// =====================================
 // DISPLAY MESSAGES
+// =====================================
+
 function addMessage(message, className) {
 
     const chatBox = document.getElementById("chat-box");
 
-    const messageElement = document.createElement("p");
+    const messageElement = document.createElement("div");
 
     messageElement.className = className;
-    messageElement.textContent = message;
+
+    if (className === "bot-message") {
+
+        renderMarkdown(message, messageElement);
+
+    }
+
+    else {
+
+        messageElement.textContent = message;
+
+    }
 
     chatBox.appendChild(messageElement);
 
@@ -63,8 +309,10 @@ function addMessage(message, className) {
 }
 
 
-// DISABLE / ENABLE BUTTONS WHILE WAITING
-// (stops accidental double clicks while the AI is working)
+// =====================================
+// DISABLE / ENABLE BUTTONS
+// =====================================
+
 function setBusy(isBusy) {
 
     const buttons = document.querySelectorAll(
@@ -76,12 +324,15 @@ function setBusy(isBusy) {
         button.disabled = isBusy;
         button.style.opacity = isBusy ? "0.6" : "";
         button.style.cursor = isBusy ? "not-allowed" : "";
+
     });
 }
 
 
-// SEND A REQUEST TO THE BACKEND (with timeout)
-// Always returns { ok, data } — even if the server sends a broken reply.
+// =====================================
+// SEND REQUEST TO BACKEND
+// =====================================
+
 async function callBackend(url, options) {
 
     const controller = new AbortController();
@@ -102,41 +353,93 @@ async function callBackend(url, options) {
         try {
             data = await response.json();
         }
+
         catch (jsonError) {
-            // Server did not send JSON (for example an HTML error page)
             data = {};
         }
 
-        return { ok: response.ok, data: data };
+        return {
+            ok: response.ok,
+            data: data
+        };
 
     }
 
     finally {
 
         clearTimeout(timer);
+
     }
 }
 
 
+// =====================================
 // SEND CHAT MESSAGE
+// =====================================
+
 async function sendMessage() {
 
     const input = document.getElementById("user-input");
 
     const message = input.value.trim();
 
-    if (!message) {
+    // Empty input is allowed only for AI Summarizer.
 
-        addMessage("Please enter something first!", "bot-message");
+    if (!message && currentFeature !== "summary") {
+
+        addMessage(
+            "Please enter something first!",
+            "bot-message"
+        );
+
         return;
     }
 
-    addMessage(message, "user-message");
+    if (message) {
 
-    input.value = "";
+        addMessage(message, "user-message");
+
+        input.value = "";
+
+    }
+
+    else if (currentFeature === "summary") {
+
+        addMessage(
+            "Summarize my uploaded PDF.",
+            "user-message"
+        );
+
+    }
+
+    let loadingText = "StudyBuddy AI is thinking...";
+
+    if (currentFeature === "summary") {
+
+        loadingText = "Creating your summary...";
+
+    }
+
+    else if (currentFeature === "quiz") {
+
+        loadingText = "Generating your quiz...";
+
+    }
+
+    else if (currentFeature === "pdf") {
+
+        loadingText = "Searching your PDF...";
+
+    }
+
+    else if (currentFeature === "agent") {
+
+        loadingText = "Smart Assistant is choosing the best tool...";
+
+    }
 
     const loadingMessage = addMessage(
-        "StudyBuddy AI is thinking...",
+        loadingText,
         "bot-message"
     );
 
@@ -144,7 +447,14 @@ async function sendMessage() {
 
     try {
 
-        const result = await callBackend(`${API_URL}/chat`, {
+        // Smart Assistant uses its dedicated endpoint.
+        // All other features continue using /chat.
+
+        const endpoint = currentFeature === "agent"
+            ? `${API_URL}/agent`
+            : `${API_URL}/chat`;
+
+        const result = await callBackend(endpoint, {
 
             method: "POST",
 
@@ -164,15 +474,36 @@ async function sendMessage() {
         if (!result.ok) {
 
             addMessage(
-                result.data.error || "Something went wrong. Please try again.",
+                result.data.error ||
+                "Something went wrong. Please try again.",
                 "bot-message"
             );
 
             return;
         }
 
+        // Show which tool the agent selected.
+
+        if (
+            currentFeature === "agent" &&
+            result.data.tool
+        ) {
+
+            const toolInfo = document.createElement("div");
+
+            toolInfo.className = "agent-tool-info";
+
+            toolInfo.textContent =
+                "🛠️ Selected tool: " +
+                (result.data.label || result.data.tool);
+
+            document.getElementById("chat-box").appendChild(toolInfo);
+
+        }
+
         addMessage(
-            result.data.response || "The AI did not return an answer. Please try again.",
+            result.data.response ||
+            "The AI did not return an answer. Please try again.",
             "bot-message"
         );
 
@@ -208,11 +539,15 @@ async function sendMessage() {
     finally {
 
         setBusy(false);
+
     }
 }
 
 
+// =====================================
 // UPLOAD PDF
+// =====================================
+
 async function uploadPDF() {
 
     const fileInput = document.getElementById("pdf-file");
@@ -221,13 +556,21 @@ async function uploadPDF() {
 
     if (!file) {
 
-        addMessage("Please select a PDF file first.", "bot-message");
+        addMessage(
+            "Please select a PDF file first.",
+            "bot-message"
+        );
+
         return;
     }
 
     if (!file.name.toLowerCase().endsWith(".pdf")) {
 
-        addMessage("Please select a valid PDF file.", "bot-message");
+        addMessage(
+            "Please select a valid PDF file.",
+            "bot-message"
+        );
+
         return;
     }
 
@@ -263,9 +606,6 @@ async function uploadPDF() {
 
             return;
         }
-
-        // Show only the success message.
-        // Do not display filename or chunk count.
 
         addMessage(
             result.data.message || "PDF uploaded successfully!",
@@ -303,5 +643,6 @@ async function uploadPDF() {
     finally {
 
         setBusy(false);
+
     }
 }

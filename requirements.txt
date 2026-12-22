@@ -2,3 +2,5 @@ flask
 flask-cors
 pypdf
 requests
+google-genai
+python-dotenv
